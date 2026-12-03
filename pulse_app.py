@@ -319,8 +319,9 @@ def go(n):
 def scroll_to_top(n):
     """Scroll the page back to the top after a step change. A new key each time makes the script run again."""
     js = (
-        # the hosted app runs inside an iframe, so scroll the app's own window and every window above it
-        "(function(){var ws=[],w=window;for(var i=0;i<5;i++){ws.push(w);if(w.parent===w)break;w=w.parent;}"
+        # the hosted app runs inside an iframe, so scroll the app's own window and every window above it.
+        # No '<' may appear in this script: Streamlit's HTML cleaner deletes a script that contains '<' plus a letter or digit.
+        "(function(){var ws=[],w=window;for(var i=5;i--;){ws.push(w);if(w.parent===w)break;w=w.parent;}"
         "var sel=['[data-testid=stMain]','section.main','[data-testid=stAppViewContainer]','.stMain'];"
         "function up(){ws.forEach(function(x){try{var d=x.document;sel.forEach(function(s){d.querySelectorAll(s).forEach(function(e){e.scrollTop=0;try{e.scrollTo(0,0)}catch(z){}})});x.scrollTo(0,0)}catch(z){}})}"
         f"up();setTimeout(up,60);setTimeout(up,250);setTimeout(up,600);}})();/*{n}*/"

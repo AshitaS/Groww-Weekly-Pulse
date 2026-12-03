@@ -15,9 +15,9 @@
         0,
         0
       ],
-      "id": "d706f5ab-5da3-4b7b-bfa2-5a6ead4a1ad5",
+      "id": "4f340a63-bf3e-4885-800e-6b0efc0820af",
       "name": "Pulse request (from the app)",
-      "webhookId": "beb7839c-0cfa-4cb6-9377-9174ea34d56d"
+      "webhookId": "e3fe47d4-899f-4fc2-b1c8-41c155df14bc"
     },
     {
       "parameters": {
@@ -29,7 +29,7 @@
         260,
         0
       ],
-      "id": "42233e21-a3e6-471e-bb86-b419026f48c8",
+      "id": "2a006a28-91c4-42db-a538-765d8409b9c0",
       "name": "Analyse reviews"
     },
     {
@@ -43,7 +43,7 @@
         520,
         0
       ],
-      "id": "4829cefa-0b96-4f4b-9990-3452ab225ac4",
+      "id": "ea3b4c99-7e7b-4062-a5ac-6f01edb625c3",
       "name": "Send preview to the app"
     },
     {
@@ -60,9 +60,9 @@
         780,
         0
       ],
-      "id": "62a4ffb7-c617-4ab1-bde9-a0b565ea18fd",
+      "id": "17dd10ec-a689-44a6-a57b-62327b7e5d94",
       "name": "Approval gate (waits for the app)",
-      "webhookId": "44bba7d7-4fc5-446e-8141-813ca0a09af3"
+      "webhookId": "c509d8f4-9609-4511-8358-166e5f2330ce"
     },
     {
       "parameters": {
@@ -75,7 +75,7 @@
           },
           "conditions": [
             {
-              "id": "2eff8fc2-9a86-42e0-9483-7f00efa41109",
+              "id": "76ec077a-f6b7-4cc9-b614-6d6b5cd52d2d",
               "leftValue": "={{ $json.body.decision }}",
               "rightValue": "approve",
               "operator": {
@@ -94,7 +94,7 @@
         1040,
         0
       ],
-      "id": "9855b7a8-e08f-4f6b-91db-3df6f8403553",
+      "id": "b4d9cb02-071a-419c-a681-67b2eb8f2426",
       "name": "Approved?"
     },
     {
@@ -107,7 +107,7 @@
         1560,
         -120
       ],
-      "id": "dd2a5367-3d70-40da-bdb2-5ad5ec65b273",
+      "id": "a0d84c53-8981-4767-9fdd-4766a99e640e",
       "name": "Format Doc entry"
     },
     {
@@ -127,7 +127,7 @@
         1820,
         -120
       ],
-      "id": "fce3e725-fa00-4916-8c59-606ac61bc33d",
+      "id": "b027a918-a279-49dc-b914-2bd6579ae404",
       "name": "Add entry to Google Doc",
       "credentials": {
         "googleDocsOAuth2Api": {
@@ -151,7 +151,7 @@
         2080,
         -120
       ],
-      "id": "3d945b08-74ee-44a7-84f6-311e6d68922c",
+      "id": "bb6d75a1-0d57-4c78-acbc-27a876dadedf",
       "name": "Create Gmail draft (not sent)",
       "credentials": {
         "gmailOAuth2": {
@@ -165,25 +165,25 @@
         "assignments": {
           "assignments": [
             {
-              "id": "6ed4bcfe-ad52-4953-b988-0ee0e2234881",
+              "id": "73ea6fb0-bb7b-44e1-965a-a5cecf026808",
               "name": "status",
               "value": "approved",
               "type": "string"
             },
             {
-              "id": "46fe4f5e-b030-412f-a259-69650e0c71c6",
+              "id": "b7e3dafd-5fa9-4345-8e67-9fef224988f4",
               "name": "draft_id",
               "value": "={{ $json.id }}",
               "type": "string"
             },
             {
-              "id": "265c3917-1aca-40ec-8687-49b17e756cfc",
+              "id": "d277fe1f-82ec-4b5f-9874-09a60610bb4d",
               "name": "message_id",
               "value": "={{ $json.message ? $json.message.id : '' }}",
               "type": "string"
             },
             {
-              "id": "4b1cbac5-a13f-4a10-9aa5-74c1caaf067b",
+              "id": "23d49181-d06d-4dd8-8e51-70fa091986b7",
               "name": "doc_id",
               "value": "1u-LuilSkxTqgKYLSDW8-QkzlSbsPLBmbwoISvYYOs_g",
               "type": "string"
@@ -198,7 +198,7 @@
         2340,
         -120
       ],
-      "id": "5d86ac09-d65d-46d7-9d4d-30e045081f42",
+      "id": "e3647135-594a-4198-a0e6-b07f84dcdc48",
       "name": "Result: approved"
     },
     {
@@ -206,7 +206,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "76b357a2-024d-4bad-bea2-dc44461bfd3d",
+              "id": "888ad4c8-fe23-4b4b-811f-7c185e8ced43",
               "name": "status",
               "value": "rejected",
               "type": "string"
@@ -221,12 +221,12 @@
         1300,
         140
       ],
-      "id": "893f4e10-368b-49fb-8bc9-9a0c2f6216fe",
+      "id": "85eddd7b-a0b2-418c-8116-d326bf3ed76b",
       "name": "Result: rejected"
     },
     {
       "parameters": {
-        "content": "## Groww Weekly Pulse\nStarted by the Streamlit app (http://localhost:8501). The app POSTs the reviews CSV to the webhook, gets the preview back, and the run then **waits** at the approval gate.\n\nThe app's confirm / cancel buttons resume it. Only a confirmation adds the entry to the Google Doc and creates the Gmail draft (never sent).\n\nThe analysis in 'Analyse reviews' is a JavaScript port of the Python pipeline and gives the same results on the same CSV.",
+        "content": "## Groww Weekly Pulse\nStarted by the Streamlit app (https://groww-weekly-pulse.streamlit.app/). The app POSTs the reviews CSV to the webhook, gets the preview back, and the run then **waits** at the approval gate.\n\nThe app's confirm / cancel buttons resume it. Only a confirmation adds the entry to the Google Doc and creates the Gmail draft (never sent).\n\nThe analysis in 'Analyse reviews' is a JavaScript port of the Python pipeline and gives the same results on the same CSV.",
         "height": 260,
         "width": 440
       },
@@ -236,7 +236,7 @@
         0,
         -340
       ],
-      "id": "54f11904-601f-4e35-8798-09c7e85802a8",
+      "id": "3f5bf53b-4c3e-4b51-bc67-0ff007ff09d9",
       "name": "Read me"
     }
   ],

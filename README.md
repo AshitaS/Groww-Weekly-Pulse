@@ -1,5 +1,7 @@
 # Weekly Product Pulse (Milestone 5): reviews → pulse + fee explainer → approval-gated MCP
 
+**Prototype (live app, no sign-in):** https://groww-weekly-pulse.streamlit.app/ · **Code:** https://github.com/AshitaS/Groww-Weekly-Pulse
+
 Built on the product from Milestone 4 (Groww). This folder is self-contained: it does not import any Milestone 4 code.
 
 Same product as Milestone 4 (**Groww**, the app whose FAQ widget the M4 assistant simulates). This module turns raw Groww Play Store reviews into (1) an internal weekly product pulse and (2) a support-ready explainer for the fee users are most confused about, then logs and shares both **only after a human approves**.
@@ -18,7 +20,7 @@ python3 -m unittest test_pulse                 # 22 tests
 python3 run_pulse.py                           # CLI, asks "Approve these two actions? [y/N]"
 python3 -m streamlit run pulse_app.py          # web app, no sign-in
 ```
-Streamlit Community Cloud: deploy this folder with `pulse_app.py` as the main file.
+The live prototype is deployed on Streamlit Community Cloud from the GitHub repo above (main file `pulse_app.py`).
 Optional wording layer: set `ANTHROPIC_API_KEY` (model via `MF_FAQ_MODEL`). Output is validated (≤250 words, no invented numbers, 3 numbered actions) and falls back to the rule-based text. Without a key everything is deterministic.
 
 ## Run it through n8n (default in the app)

@@ -142,10 +142,9 @@ h1.t span { font-style:italic; color:var(--acc); }
 .cur .m { color:var(--mute); }
 .fine { margin-top:20px; font-size:12px; line-height:1.55; color:var(--mute); }
 [data-testid="stSidebar"] { background:#FFFFFF; border-right:1px solid var(--line); }
-[class*="st-key-nav_"] button { display:flex !important; justify-content:flex-start !important; text-align:left !important; background:transparent !important; border:1px solid transparent !important; box-shadow:none !important; color:#3B4350 !important; font-weight:500 !important; font-size:15px !important; padding:.5rem .7rem !important; min-height:46px; opacity:1 !important; }
-[class*="st-key-nav_"] button > *, [class*="st-key-nav_"] button [data-testid="stMarkdownContainer"] { justify-content:flex-start !important; text-align:left !important; width:auto !important; margin:0 !important; }
-[class*="st-key-nav_"] button:hover:not(:disabled) { background:var(--accs) !important; border-color:transparent !important; color:var(--ink) !important; }
-[class*="st-key-nav_"] button:disabled { color:#9AA1AC !important; background:transparent !important; border:1px solid transparent !important; cursor:default; }
+[class*="st-key-nav_"] button { background:transparent !important; border:1px solid rgba(49,51,63,.2) !important; border-radius:6px !important; box-shadow:none !important; color:#3B4350 !important; opacity:1 !important; }
+[class*="st-key-nav_"] button:hover:not(:disabled) { background:var(--accs) !important; border-color:rgba(49,51,63,.2) !important; color:var(--ink) !important; }
+[class*="st-key-nav_"] button:disabled { color:#9AA1AC !important; background:transparent !important; border:1px solid rgba(49,51,63,.2) !important; cursor:default; }
 .st-key-scrolltop { position:absolute; height:0; width:0; overflow:hidden; margin:0; padding:0; }
 </style>
 """,
@@ -320,9 +319,10 @@ def go(n):
 def scroll_to_top(n):
     """Scroll the page back to the top after a step change. A new key each time makes the script run again."""
     js = (
-        "(function(){var w=window.parent||window,d=w.document;"
-        "var sel=['[data-testid=\"stMain\"]','section.main','[data-testid=\"stAppViewContainer\"]','.stMain'];"
-        "function up(){sel.forEach(function(s){d.querySelectorAll(s).forEach(function(e){try{e.scrollTo(0,0)}catch(x){e.scrollTop=0}})});try{w.scrollTo(0,0)}catch(x){}}"
+        # the hosted app runs inside an iframe, so scroll the app's own window and every window above it
+        "(function(){var ws=[],w=window;for(var i=0;i<5;i++){ws.push(w);if(w.parent===w)break;w=w.parent;}"
+        "var sel=['[data-testid=stMain]','section.main','[data-testid=stAppViewContainer]','.stMain'];"
+        "function up(){ws.forEach(function(x){try{var d=x.document;sel.forEach(function(s){d.querySelectorAll(s).forEach(function(e){e.scrollTop=0;try{e.scrollTo(0,0)}catch(z){}})});x.scrollTo(0,0)}catch(z){}})}"
         f"up();setTimeout(up,60);setTimeout(up,250);setTimeout(up,600);}})();/*{n}*/"
     )
     with st.container(key=f"scrolltop_{n}"):
@@ -609,7 +609,7 @@ def sidebar():
     """The left rail: the five steps, with the open one highlighted. Steps 2 to 5 open once the analysis has run."""
     ready = ss.result is not None
     approved = bool(ss.n8n) and ss.n8n.get("status") == "approved"
-    css = f'.st-key-nav_{ss.step} button, .st-key-nav_{ss.step} button:hover, .st-key-nav_{ss.step} button:disabled {{ background:#EDF3F0 !important; border:1px solid #0F5C4A !important; color:#0B3F33 !important; font-weight:700 !important; }}'
+    css = f'.st-key-nav_{ss.step} button, .st-key-nav_{ss.step} button:hover, .st-key-nav_{ss.step} button:disabled {{ background:#EDF3F0 !important; border:1px solid #0F5C4A !important; color:#0B3F33 !important; }}'
     with st.sidebar:
         st.markdown('<div class="brand">Groww<br>Weekly Pulse</div><div class="bsub">Play Store reviews into a weekly pulse and a fee explainer.</div><div class="slab">Steps</div>', unsafe_allow_html=True)
         for n, label in STEPS:

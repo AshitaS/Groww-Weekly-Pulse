@@ -1,0 +1,10 @@
+# Pins a light theme so the page looks the same on every machine (Streamlit otherwise follows the OS/browser theme).
+[theme]
+base = "light"
+primaryColor = "#0F5C4A"
+backgroundColor = "#FAF9F6"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1B2432"
+
+[client]
+toolbarMode = "minimal"   # hides the Deploy button for a cleaner demo

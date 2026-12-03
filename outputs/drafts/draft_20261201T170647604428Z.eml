@@ -1,0 +1,71 @@
+Subject: Weekly Product Pulse + Customer Clarification =?utf-8?b?4oCU?= 1 Dec
+ 2026
+X-Unsent: 1
+X-Draft: true; not sent
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Hi team,
+
+Please find this week's product pulse and a reusable support snippet below. (=
+Draft only, not sent.)
+
+=3D=3D=3D WEEKLY PRODUCT PULSE =3D=3D=3D
+# Weekly Product Pulse: 24 Nov=E2=80=9330 Nov 2026
+Groww Play Store, 1,505 reviews (4 Oct=E2=80=9330 Nov 2026), avg 3.33=E2=98=
+=85.
+## Top themes
+1. **Customer support & money movement**: 204 reviews, 2.06=E2=98=85, down 21=
+%.
+2. **App performance & order execution**: 175 reviews, 1.9=E2=98=85, down 32%.
+3. **Charges, brokerage & fee transparency**: 146 reviews, 2.5=E2=98=85, flat.
+## User quotes
+> "It has been 13 days since money was deducted from my bank account..." (1=
+=E2=98=85, 24 Nov)
+> "worst app... i thought my mobile was slow.. actually this app is slow for =
+trading.." (1=E2=98=85, 30 Oct)
+> "Customers should be able to see the complete brokerage, transaction charge=
+s, taxes, and total deductions before confirming every order." (3=E2=98=85, 9=
+ Nov)
+## Key observation
+Customer support & money movement leads the pain (20 reviews last week, down =
+21% vs the prior weekly average). On fees, 17 of 164 fee-related reviews call=
+ charges hidden or unclear: users report brokerage and statutory charges are =
+not itemised before an order and surface only afterwards.
+## Action ideas
+1. Show an itemised charge estimate (brokerage, STT, GST, stamp duty, DP) on =
+the order-review screen before confirm, and link the charges explainer from o=
+rder details.
+2. Add live status and ETA tracking for deposits, withdrawals and US-stock tr=
+ansfers, with automatic ticket updates.
+3. Add an in-app status banner and alerting for chart and order lag at market=
+ open and close; audit stop-loss trigger vs execution logs.
+
+=3D=3D=3D FEE EXPLAINER (reusable support snippet) =3D=3D=3D
+Brokerage and statutory charges on Groww stock orders
+- Brokerage is Groww's fee per executed equity order on the standard plan: th=
+e lower of =E2=82=B920 or 0.1% of the order value, with a minimum of =E2=82=
+=B95.
+- Statutory charges are added on top and are set by the exchanges, SEBI and t=
+he government, not by Groww: STT, stamp duty, exchange transaction charges, S=
+EBI turnover charge and the Investor Protection Fund Trust charge.
+- GST at 18% applies to brokerage, DP charges, exchange transaction charges, =
+SEBI turnover charges and the Investor Protection Fund Trust charge.
+- STT is 0.1% on delivery orders (buy and sell) and 0.025% on the sell side o=
+f intraday orders.
+- DP charges apply only to delivery sells, per sell transaction: depository =
+=E2=82=B93.5 (=E2=82=B93.25 for women account holders) plus Groww =E2=82=B916=
+.5 (=E2=82=B90 if the debit value is under =E2=82=B9100), plus GST. Intraday =
+DP charges are =E2=82=B90.
+- Charges for an order appear under All Transactions only after market hours,=
+ once the bill is posted; the Stock Margin page shows consolidated charges fo=
+r orders placed during the session, and the contract note is emailed at the e=
+nd of the day.
+
+Sources:
+https://groww.in/pricing
+https://groww.in/help/stocks/sx-pricing/where-can-i-see-the-fees-i-ve-been-ch=
+arged--43
+
+Last checked: 2026-12-01

@@ -1,0 +1,346 @@
+{
+  "name": "Groww Weekly Pulse (approval-gated)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "groww-pulse",
+        "authentication": "none",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d706f5ab-5da3-4b7b-bfa2-5a6ead4a1ad5",
+      "name": "Pulse request (from the app)",
+      "webhookId": "beb7839c-0cfa-4cb6-9377-9174ea34d56d"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================================\n// Groww Weekly Pulse - analysis core (JavaScript port of the Python pipeline in pulse/review_intel.py + pulse/generate.py)\n// Rule-based and deterministic: same CSV in -> same pulse out. No API key, no imports (works on n8n Cloud).\n// ============================================================================\nconst LEX = {\n \"LEXICON\": {\n  \"charges\": [\n   \"bro[ck]+(?:e|a)?r?(?:a|e)?ge?\\\\b|brokr?age|brocrej|brockege|brokarage|brockarage|brokerage\",\n   \"\\\\bbroker charges?\\\\b\",\n   \"\\\\bcharg(?:e|es|ed|ing)\\\\b\",\n   \"\\\\bfees?\\\\b\",\n   \"\\\\bstt\\\\b\",\n   \"\\\\bgst\\\\b\",\n   \"stamp duty\",\n   \"\\\\bdp\\\\b\",\n   \"\\\\bamc\\\\b\",\n   \"hidden\",\n   \"deduct\\\\w*\",\n   \"\\\\btax(?:es)?\\\\b\",\n   \"expensive|costly|jayada|jada lete\",\n   \"\\\\bpenalt(?:y|ies)\\\\b\"\n  ],\n  \"performance\": [\n   \"\\\\blag(?:s|ging|ged|gy)?\\\\b|\\\\blegg?ed\\\\b|\\\\bslow\\\\w*|\\\\bhang\\\\w*|\\\\bhung\\\\b|\\\\bcrash\\\\w*|glitch\\\\w*|\\\\bbugs?\\\\b|buggy|atak\\\\w*\",\n   \"not (?:loading|working|opening|updating|responding)|\\\\bloding\\\\b|\\\\bstuck\\\\b|freez\\\\w*|\\\\bserver\\\\b|network issue|technical (?:fault|issue|problem)|\\\\berror\\\\b\",\n   \"\\\\bdelay\\\\w*\",\n   \"stop ?loss|\\\\bsl\\\\b|not (?:been )?execut\\\\w*|\\\\btrigger\\\\w*|order (?:not|stuck)\",\n   \"wrong (?:balance|price|data)|incorrect|false data|not (?:live|real[- ]?time)\",\n   \"unable to login|cannot login|can'?t login|login (?:issue|problem)|manipulat\\\\w*|rigged\"\n  ],\n  \"support_money\": [\n   \"customer (?:support|care|service)|\\\\bsupport\\\\b|\\\\bticket\\\\b|complain\\\\w*|no (?:response|reply)|respond\\\\w*|\\\\brude\\\\b|unresponsive|call ?back|ai agent|chat support\",\n   \"withdraw\\\\w*|\\\\bdeposit\\\\w*|credited|\\\\brefund\\\\w*|\\\\btransfer\\\\w*|\\\\bupi\\\\b|\\\\bbank\\\\b|\\\\busd\\\\b|dollar|\\\\bpayment\\\\w*|add(?:ing)? money|money (?:not|is|was)|frozen|\\\\bkyc\\\\b|account (?:opening|freeze|blocked)\",\n   \"\\\\bscam\\\\w*|\\\\bfraud\\\\w*|\\\\bchor\\\\b|\\\\bloot\\\\w*\"\n  ],\n  \"features\": [\n   \"(?:please|kindly|pls|plz) (?:add|provide|bring|include|implement|give|make|keep)|should (?:have|add|provide|show)|would be (?:great|nice|helpful)|i (?:want|need|would like)\",\n   \"new feature|feature (?:request|is missing|not)|missing feature|no feature|\\\\bmissing\\\\b|not available|\\\\bno option\\\\b|option (?:to|is not|isn'?t|not|missing)|add(?:ing)? (?:an? |the )?(?:option|feature)|suggest\\\\w*|\\\\brequest\\\\b|\\\\bwish\\\\b|\\\\bswp\\\\b|indicator|landscape|home button|\\\\bbookmark\"\n  ],\n  \"features_ui\": [\n   \"\\\\bui\\\\b|\\\\bux\\\\b|interface|dashboard|portfolio|notification|\\\\bsection\\\\b|confusing|cluttered\"\n  ],\n  \"ease\": [\n   \"\\\\beasy\\\\b|\\\\bsimple\\\\b|user[- ]?friendly|beginner\\\\w*|biggner|\\\\bbest\\\\b|\\\\bgood\\\\b|\\\\bgreat\\\\b|excellent|\\\\blove\\\\w*|\\\\bsmooth\\\\w*|\\\\bnice\\\\b\",\n   \"awesome|amazing|superb|fantastic|wonderful|helpful|\\\\bclean\\\\b|intuitive|\\\\btrust\\\\w*|\\\\bsafe\\\\b|secure|recommend\\\\w*|perfect|accha|achha|badhiya|\\\\bmast\\\\b\"\n  ]\n },\n \"FEE_WORDS\": \"bro[ck]+(?:e|a)?r?(?:a|e)?ge?\\\\b|brokr?age|brocrej|brockege|brokarage|brockarage|brokerage|\\\\bcharg(?:e|es|ed|ing)\\\\b|\\\\bfees?\\\\b|\\\\bstt\\\\b|\\\\bgst\\\\b|stamp duty|\\\\bdp\\\\b|deduct\\\\w*|hidden|\\\\btax(?:es)?\\\\b|\\\\bamc\\\\b|\\\\binterest\\\\b|\\\\bmtf\\\\b|penalt\\\\w*|square[- ]?off\",\n \"OPACITY\": \"hidden|not (?:clearly )?(?:display|shown|show|mention|explain|visible|disclos)\\\\w*|never (?:display|show)|without (?:prior )?(?:notice|consent|informing|telling)|unclear|confus\\\\w*|transparen\\\\w*|surpris\\\\w*|(?:don'?t|do not|dont) understand|no idea|unnecessary|irrelevant|small amounts|without (?:any )?reason|not (?:properly )?(?:showing|explained)|deluding|how much\",\n \"FEE_TYPES\": {\n  \"mtf\": \"\\\\bmtf\\\\b|delayed payment|square[- ]?off|\\\\binterest\\\\b\",\n  \"account\": \"\\\\bamc\\\\b|account opening|maintenance|subscription|\\\\bapi\\\\b\",\n  \"brokerage_statutory\": \"bro[ck]+(?:e|a)?r?(?:a|e)?ge?\\\\b|brokr?age|brocrej|brockege|brokarage|brockarage|brokerage|\\\\bcharg(?:e|es|ed|ing)\\\\b|\\\\bfees?\\\\b|\\\\bstt\\\\b|\\\\bgst\\\\b|stamp duty|\\\\bdp\\\\b|deduct\\\\w*|hidden|\\\\btax(?:es)?\\\\b|statutory|penalt\\\\w*\"\n },\n \"PRICE\": \"(?:brok\\\\w*|charges?|fees?).{0,40}(?:high|more|costly|expensive|jayada|jada|too much|reduce|kam)|(?:high|costly|expensive|jayada|too much).{0,40}(?:brok\\\\w*|charges?|fees?)\",\n \"THEMES\": {\n  \"ease\": \"Ease of use & beginner-friendly (praise)\",\n  \"charges\": \"Charges, brokerage & fee transparency\",\n  \"performance\": \"App performance & order execution\",\n  \"support_money\": \"Customer support & money movement\",\n  \"features\": \"Feature requests & UX gaps\"\n },\n \"PRIORITY\": [\n  \"charges\",\n  \"performance\",\n  \"support_money\",\n  \"features\"\n ],\n \"FEE_TYPE_LABEL\": {\n  \"brokerage_statutory\": \"Brokerage & statutory charges (STT, GST, stamp duty, DP charges) on trades\",\n  \"mtf\": \"MTF interest / delayed payment / auto square-off charges\",\n  \"account\": \"Account / AMC / API / subscription charges\"\n }\n};\nconst FACTS = {\n \"FACTS_VERIFIED_ON\": \"2026-12-01\",\n \"FEE_FACTS\": {\n  \"brokerage_statutory\": {\n   \"title\": \"Brokerage and statutory charges on Groww stock orders\",\n   \"bullets\": [\n    \"Brokerage is Groww's fee per executed equity order on the standard plan: the lower of ₹20 or 0.1% of the order value, with a minimum of ₹5.\",\n    \"Statutory charges are added on top and are set by the exchanges, SEBI and the government, not by Groww: STT, stamp duty, exchange transaction charges, SEBI turnover charge and the Investor Protection Fund Trust charge.\",\n    \"GST at 18% applies to brokerage, DP charges, exchange transaction charges, SEBI turnover charges and the Investor Protection Fund Trust charge.\",\n    \"STT is 0.1% on delivery orders (buy and sell) and 0.025% on the sell side of intraday orders.\",\n    \"DP charges apply only to delivery sells, per sell transaction: depository ₹3.5 (₹3.25 for women account holders) plus Groww ₹16.5 (₹0 if the debit value is under ₹100), plus GST. Intraday DP charges are ₹0.\",\n    \"Charges for an order appear under All Transactions only after market hours, once the bill is posted; the Stock Margin page shows consolidated charges for orders placed during the session, and the contract note is emailed at the end of the day.\"\n   ],\n   \"sources\": [\n    \"https://groww.in/pricing\",\n    \"https://groww.in/help/stocks/sx-pricing/where-can-i-see-the-fees-i-ve-been-charged--43\"\n   ]\n  }\n },\n \"ACTIONS\": {\n  \"fee\": \"Show an itemised charge estimate (brokerage, STT, GST, stamp duty, DP) on the order-review screen before confirm, and link the charges explainer from order details.\",\n  \"support_money\": \"Add live status and ETA tracking for deposits, withdrawals and US-stock transfers, with automatic ticket updates.\",\n  \"performance\": \"Add an in-app status banner and alerting for chart and order lag at market open and close; audit stop-loss trigger vs execution logs.\",\n  \"features\": \"Group the most requested gaps (SWP tracking, chart saving, indicators) into a quarterly roadmap and publish it.\",\n  \"ease\": \"Protect the beginner onboarding flow that users praise; run it as a regression check before releases.\"\n }\n};\n\nconst THEMES = LEX.THEMES;\nconst THEME_KEYS = Object.keys(THEMES);               // ease, charges, performance, support_money, features\nconst PRIORITY = LEX.PRIORITY;\nconst MIN_WORDS = 6;\nconst PULSE_WORD_LIMIT = 250;\nconst MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\n\nconst RX = {};                                        // compiled once\nfor (const [k, list] of Object.entries(LEX.LEXICON)) RX[k] = list.map((p) => new RegExp(p, 'i'));\nconst FEE_WORDS = new RegExp(LEX.FEE_WORDS, 'i');\nconst OPACITY = new RegExp(LEX.OPACITY, 'i');\nconst PRICE = new RegExp(LEX.PRICE, 'i');\nconst FEE_TYPES = Object.entries(LEX.FEE_TYPES).map(([k, p]) => [k, new RegExp(p, 'i')]);\n\n// ---------- small helpers (written to match Python behaviour exactly) ----------\nconst words = (t) => { const s = String(t).trim(); return s ? s.split(/\\s+/) : []; };\nconst wc = (t) => words(t).length;\nconst normSpace = (t) => words(t).join(' ');\nconst commas = (n) => String(n).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',');\n\n// Python round(): halves go to the even number (JS Math.round / toFixed round halves up).\nfunction pyRound(x, nd = 0) {\n  const full = x.toFixed(30);\n  const [ip, fp] = full.split('.');\n  const tail = fp.slice(nd);\n  if (/^50*$/.test(tail)) {                           // exact tie\n    const m = Math.pow(10, nd);\n    const down = Math.floor(x * m);\n    return (down % 2 === 0 ? down : down + 1) / m;\n  }\n  return Number(x.toFixed(nd));\n}\n\nconst dayNum = (y, m, d) => Date.UTC(y, m - 1, d) / 86400000;\nfunction parseDay(s) {\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(String(s).trim());\n  if (!m) return null;\n  const n = dayNum(+m[1], +m[2], +m[3]);\n  const back = new Date(n * 86400000);\n  if (back.getUTCFullYear() !== +m[1] || back.getUTCMonth() + 1 !== +m[2] || back.getUTCDate() !== +m[3]) return null;\n  return n;\n}\nconst iso = (n) => new Date(n * 86400000).toISOString().slice(0, 10);\nconst fmtD = (n) => { const d = new Date(n * 86400000); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };\nconst fmtDY = (n) => `${fmtD(n)} ${new Date(n * 86400000).getUTCFullYear()}`;\n\n// ---------- CSV reader (quotes, commas and line breaks inside quotes, BOM) ----------\nfunction parseCsv(text) {\n  text = String(text).replace(/^\\uFEFF/, '');\n  const rows = []; let row = []; let field = ''; let q = false;\n  for (let i = 0; i < text.length; i++) {\n    const c = text[i];\n    if (q) {\n      if (c === '\"') { if (text[i + 1] === '\"') { field += '\"'; i++; } else q = false; } else field += c;\n    } else if (c === '\"') q = true;\n    else if (c === ',') { row.push(field); field = ''; }\n    else if (c === '\\n' || c === '\\r') {\n      if (c === '\\r' && text[i + 1] === '\\n') i++;\n      row.push(field); field = '';\n      if (!(row.length === 1 && row[0] === '')) rows.push(row);\n      row = [];\n    } else field += c;\n  }\n  if (field !== '' || row.length) { row.push(field); if (!(row.length === 1 && row[0] === '')) rows.push(row); }\n  return rows;\n}\n\nfunction loadReviews(csvText, opts) {\n  const table = parseCsv(csvText);\n  if (table.length < 2) throw new Error('CSV needs columns: date, rating, review_text (optional: helpful_votes)');\n  const head = table[0].map((h) => h.trim());\n  const col = (n) => head.indexOf(n);\n  if (col('date') < 0 || col('rating') < 0 || col('review_text') < 0) throw new Error('CSV needs columns: date, rating, review_text (optional: helpful_votes)');\n  const body = table.slice(1);\n  const revs = [];\n  for (const r of body) {\n    const d = parseDay(r[col('date')] || '');\n    const rating = Math.trunc(parseFloat(r[col('rating')]));\n    if (d === null || Number.isNaN(rating)) continue;\n    const text = normSpace(r[col('review_text')] || '');\n    if (wc(text) < MIN_WORDS) continue;\n    let helpful = col('helpful_votes') >= 0 ? Math.trunc(parseFloat(r[col('helpful_votes')] || '0')) : 0;\n    if (Number.isNaN(helpful)) helpful = 0;\n    revs.push({ date: d, rating, helpful, text, theme: 'unclustered', scores: {} });\n  }\n  if (!revs.length) throw new Error('No usable reviews found in the CSV');\n  const minD = (a) => a.reduce((m, r) => Math.min(m, r.date), Infinity);\n  const maxD = (a) => a.reduce((m, r) => Math.max(m, r.date), -Infinity);\n  if (opts.startDay !== null || opts.endDay !== null) {\n    const lo = opts.startDay !== null ? opts.startDay : minD(revs);\n    const hi = opts.endDay !== null ? opts.endDay : maxD(revs);\n    if (lo > hi) throw new Error('The start date must be on or before the end date');\n    const kept = revs.filter((r) => r.date >= lo && r.date <= hi);\n    if (!kept.length) throw new Error(`No reviews between ${iso(lo)} and ${iso(hi)}`);\n    return { kept, nRows: body.length, start: minD(kept), end: maxD(kept) };\n  }\n  const end = maxD(revs);\n  const startRule = end - opts.weeks * 7 + 1;\n  const kept = revs.filter((r) => r.date >= startRule);\n  return { kept, nRows: body.length, start: minD(kept), end };\n}\n\n// ---------- themes ----------\nfunction score(text, rating) {\n  const s = {};\n  for (const k of Object.keys(RX)) if (k !== 'features_ui') s[k] = RX[k].filter((rx) => rx.test(text)).length;\n  if (rating <= 3) s.features += RX.features_ui.filter((rx) => rx.test(text)).length;\n  return s;\n}\nfunction assignTheme(r) {\n  const s = score(r.text, r.rating);\n  r.scores = s;\n  const best = Math.max(...PRIORITY.map((k) => s[k]));\n  if (best >= 1) {\n    if (r.rating >= 4 && s.ease >= 2 && best < 2) return 'ease';\n    return PRIORITY.find((k) => s[k] === best);\n  }\n  if (s.ease >= 1 && r.rating >= 3) return 'ease';\n  return 'unclustered';\n}\n\n// ---------- quotes (verbatim sentences only) ----------\nconst SENT = /(?<=[.!?])\\s+/;\nconst isUpper = (c) => !!c && c !== c.toLowerCase() && c === c.toUpperCase();\nfunction bestSentence(text, theme, maxWords = 28) {\n  if (wc(text) <= maxWords) return text;\n  let best = null; let bestS = -1;\n  for (const sent of text.split(SENT)) {\n    const w = wc(sent);\n    if (w < 6 || w > maxWords) continue;\n    const sc = (RX[theme] || []).filter((rx) => rx.test(sent)).length + (isUpper(sent[0]) ? 0.1 : 0);\n    if (sc > bestS) { best = sent.trim(); bestS = sc; }\n  }\n  return best;\n}\nfunction isLatin(text) {\n  const letters = [...text].filter((c) => /\\p{L}/u.test(c));\n  return letters.length > 0 && letters.filter((c) => c.charCodeAt(0) < 128).length / letters.length > 0.9;\n}\nfunction pickQuote(revs, theme, used) {\n  const pool = revs.filter((r) => r.theme === theme && r.rating <= 3 && !used.has(r.text) && isLatin(r.text));\n  pool.sort((a, b) => (b.helpful - a.helpful) || ((b.scores[theme] || 0) - (a.scores[theme] || 0)) || (a.text.length - b.text.length));\n  for (const r of pool) {\n    const q = bestSentence(r.text, theme);\n    if (q && wc(q) >= 6 && r.text.includes(q)) return { text: q, rating: r.rating, date: iso(r.date), helpful: r.helpful, theme, full_review: r.text };\n  }\n  return null;\n}\n\n// ---------- fee confusion ----------\nfunction analyseFee(revs) {\n  const feeRevs = revs.filter((r) => FEE_WORDS.test(r.text));\n  const byType = new Map(); const confusionRevs = new Map();\n  for (const r of feeRevs) {\n    const hit = FEE_TYPES.find(([, rx]) => rx.test(r.text));\n    const t = hit ? hit[0] : 'brokerage_statutory';\n    if (!byType.has(t)) { byType.set(t, { mentions: 0, confusion: 0, price_complaints: 0, low_rated: 0 }); confusionRevs.set(t, []); }\n    const b = byType.get(t);\n    b.mentions++;\n    if (r.rating <= 2) b.low_rated++;\n    if (OPACITY.test(r.text)) { b.confusion++; confusionRevs.get(t).push(r); }\n    else if (PRICE.test(r.text)) b.price_complaints++;\n  }\n  if (!byType.size) return { fee: null, feeQuotes: [] };\n  let top = null;\n  for (const [t, b] of byType) {\n    if (top === null) { top = t; continue; }\n    const c = byType.get(top);\n    if (b.confusion > c.confusion || (b.confusion === c.confusion && b.mentions > c.mentions)) top = t;\n  }\n  const pool = confusionRevs.get(top).filter((r) => r.rating <= 3 && isLatin(r.text));\n  pool.sort((a, b) => (b.helpful - a.helpful) || (a.text.length - b.text.length));\n  const feeQuotes = [];\n  for (const r of pool) {\n    const q = bestSentence(r.text, 'charges');\n    if (q && wc(q) >= 6 && r.text.includes(q) && OPACITY.test(q)) feeQuotes.push({ text: q, rating: r.rating, date: iso(r.date), helpful: r.helpful, theme: 'charges', full_review: r.text });\n    if (feeQuotes.length === 2) break;\n  }\n  const st = byType.get(top);\n  const fee = {\n    type: top,\n    label: LEX.FEE_TYPE_LABEL[top],\n    issue: 'Users say charges are not itemised at order time and only become visible after the trade (contract note / transactions page), so deductions feel unexpected.',\n    fee_mentions: feeRevs.length,\n    confusion_reviews: st.confusion,\n    price_complaints: st.price_complaints,\n    mentions_for_type: st.mentions,\n    pct_of_window: pyRound((100 * feeRevs.length) / revs.length, 1),\n  };\n  return { fee, feeQuotes };\n}\n\n// ---------- analysis ----------\nfunction analyse(csvText, opts) {\n  const { kept: revs, nRows, start, end } = loadReviews(csvText, opts);\n  for (const r of revs) r.theme = assignTheme(r);\n  const stats = {};\n  for (const k of THEME_KEYS) {\n    const rs = revs.filter((r) => r.theme === k);\n    stats[k] = { key: k, name: THEMES[k], count: rs.length, avg_rating: rs.length ? pyRound(rs.reduce((a, r) => a + r.rating, 0) / rs.length, 2) : 0, pain: rs.filter((r) => r.rating <= 3).length };\n  }\n  const clustered = THEME_KEYS.reduce((a, k) => a + stats[k].count, 0);\n  for (const k of THEME_KEYS) stats[k].share = clustered ? pyRound((100 * stats[k].count) / clustered, 1) : 0;\n  const themes = THEME_KEYS.map((k) => stats[k]).sort((a, b) => (b.pain - a.pain) || (b.count - a.count)).slice(0, 5);\n  const top3 = themes.slice(0, 3);\n\n  const lwStart = end - 6;\n  const last = {}; const prior = {};\n  for (const r of revs) { const bucket = r.date >= lwStart ? last : prior; bucket[r.theme] = (bucket[r.theme] || 0) + 1; }\n  const priorWeeks = Math.max(1, (lwStart - start) / 7);\n  const priorAvg = {}; const lastWeek = {};\n  for (const k of THEME_KEYS) { priorAvg[k] = pyRound((prior[k] || 0) / priorWeeks, 1); lastWeek[k] = last[k] || 0; }\n\n  let quotes = []; const used = new Set();\n  for (const t of top3) { const q = pickQuote(revs, t.key, used); if (q) { quotes.push(q); used.add(q.full_review); } }\n  const { fee, feeQuotes } = analyseFee(revs);\n  if (fee && feeQuotes.length && !quotes.some((q) => q.theme === 'charges')) quotes = quotes.concat([feeQuotes[0]]).slice(0, 3);\n\n  const ratingCounts = {};\n  for (const n of [1, 2, 3, 4, 5]) ratingCounts[n] = revs.filter((r) => r.rating === n).length;\n  return {\n    window_start: start, window_end: end, n_window: revs.length, n_total_rows: nRows,\n    avg_rating: pyRound(revs.reduce((a, r) => a + r.rating, 0) / revs.length, 2),\n    themes, top_themes: top3, quotes: quotes.slice(0, 3), fee, fee_quotes: feeQuotes,\n    unclustered: revs.length - clustered, last_week: lastWeek, prior_weekly_avg: priorAvg, last_week_range: [lwStart, end],\n    rating_counts: ratingCounts,\n  };\n}\n\n// ---------- pulse (<= 250 words) ----------\nfunction trend(lastN, priorAvg) {\n  if (priorAvg <= 0) return 'new';\n  const pct = pyRound((100 * (lastN - priorAvg)) / priorAvg, 0);\n  if (Math.abs(pct) < 15) return 'flat';\n  return `${pct > 0 ? 'up' : 'down'} ${Math.abs(pct)}%`;\n}\nfunction observation(ins) {\n  const lead = ins.top_themes[0];\n  const lw = ins.last_week[lead.key];\n  const tr = trend(lw, ins.prior_weekly_avg[lead.key]);\n  const parts = [`${lead.name} leads the pain (${lw} reviews last week, ${tr} vs the prior weekly average).`];\n  if (ins.fee) {\n    const f = ins.fee;\n    parts.push(`On fees, ${f.confusion_reviews} of ${f.fee_mentions} fee-related reviews call charges hidden or unclear: users report brokerage and statutory charges are not itemised before an order and surface only afterwards.`);\n  }\n  return parts.join(' ');\n}\nfunction actions(ins) {\n  const keys = ins.top_themes.map((t) => t.key).filter((k) => k !== 'charges').slice(0, 2);\n  return [FACTS.ACTIONS.fee].concat(keys.map((k) => FACTS.ACTIONS[k])).slice(0, 3);\n}\nfunction buildPulse(ins, maxQuoteWords, compact) {\n  const [a, b] = ins.last_week_range;\n  const lines = [`# Weekly Product Pulse: ${fmtD(a)}–${fmtDY(b)}`];\n  if (!compact) lines.push(`Groww Play Store, ${commas(ins.n_window)} reviews (${fmtD(ins.window_start)}–${fmtDY(ins.window_end)}), avg ${ins.avg_rating.toFixed(2)}.`);\n  lines.push('## Top themes');\n  ins.top_themes.forEach((t, i) => {\n    const tr = trend(ins.last_week[t.key], ins.prior_weekly_avg[t.key]);\n    lines.push(`${i + 1}. **${t.name}**: ${t.count} reviews, avg ${t.avg_rating.toFixed(2)}, ${tr}.`);\n  });\n  lines.push('## User quotes');\n  for (const q of ins.quotes) {\n    let text = q.text;\n    if (wc(text) > maxQuoteWords) { const alt = bestSentence(q.full_review, q.theme, maxQuoteWords); text = alt || text; }\n    lines.push(`> \"${text}\" (rated ${q.rating}, ${fmtD(parseDay(q.date))})`);\n  }\n  lines.push('## Key observation');\n  lines.push(observation(ins));\n  lines.push('## Action ideas');\n  actions(ins).forEach((t, i) => lines.push(`${i + 1}. ${t}`));\n  return lines.join('\\n');\n}\nfunction makePulse(ins) {\n  let md = '';\n  for (const [mq, compact] of [[28, false], [28, true], [22, true], [16, true]]) {\n    md = buildPulse(ins, mq, compact);\n    if (wc(md) <= PULSE_WORD_LIMIT) break;\n  }\n  return md;\n}\n\n// ---------- explainer, entry, email ----------\nfunction makeExplainer(feeType, checkedOn) {\n  const f = FACTS.FEE_FACTS[feeType];\n  if (!f) throw new Error(`No verified facts for fee type '${feeType}'. Verify it against official sources before generating.`);\n  const text = `### ${f.title}\\n` + f.bullets.map((b) => `- ${b}`).join('\\n') + '\\n\\nSources:\\n' + f.sources.map((u) => `- ${u}`).join('\\n') + `\\n\\nLast checked: ${checkedOn}`;\n  return { title: f.title, bullets: f.bullets, sources: f.sources, last_checked: checkedOn, text };\n}\nconst emailSubject = (runDay) => `Weekly Product Pulse + Customer Clarification — ${fmtDY(runDay)}`;\nfunction emailBody(pulseMd, ex) {\n  return \"Hi team,\\n\\nPlease find this week's product pulse and a reusable support snippet below. (Draft only, not sent.)\\n\\n\"\n    + '=== WEEKLY PRODUCT PULSE ===\\n' + pulseMd + '\\n\\n'\n    + '=== FEE EXPLAINER (reusable support snippet) ===\\n' + ex.title + '\\n' + ex.bullets.map((b) => `- ${b}`).join('\\n') + '\\n\\n'\n    + 'Sources:\\n' + ex.sources.join('\\n') + `\\n\\nLast checked: ${ex.last_checked}\\n`;\n}\nfunction notesEntry(ins, pulseMd, ex, runIso) {\n  const f = ins.fee;\n  return {\n    date: runIso,\n    top_themes: ins.top_themes.map((t) => `${t.name} (${t.count} reviews, avg ${t.avg_rating.toFixed(2)})`),\n    weekly_pulse: pulseMd,\n    identified_fee_issue: `${f.label}: ${f.issue} (${f.confusion_reviews} of ${f.fee_mentions} fee-related reviews call charges hidden or unclear)`,\n    explanation_bullets: ex.bullets,\n    source_links: ex.sources,\n  };\n}\n// plain text block that is appended to the Google Doc\nfunction notesText(e) {\n  return [\n    `Weekly Product Pulse entry: ${e.date}`,\n    '',\n    'Top themes',\n    ...e.top_themes.map((t) => `- ${t}`),\n    '',\n    'Weekly pulse',\n    e.weekly_pulse,\n    '',\n    'Identified fee issue',\n    e.identified_fee_issue,\n    '',\n    'Explanation',\n    ...e.explanation_bullets.map((b) => `- ${b}`),\n    '',\n    'Source links',\n    ...e.source_links.map((u) => `- ${u}`),\n    '',\n    '',\n  ].join('\\n');\n}\n\nfunction run(csvText, opts, todayIso) {\n  const runDay = parseDay(todayIso);\n  const ins = analyse(csvText, opts);\n  if (!ins.fee) throw new Error('No fee-related reviews found in the window');\n  const pulse_md = makePulse(ins);\n  const explainer = makeExplainer(ins.fee.type, FACTS.FACTS_VERIFIED_ON);\n  const entry = notesEntry(ins, pulse_md, explainer, todayIso);\n  const email = { subject: emailSubject(runDay), body: emailBody(pulse_md, explainer) };\n  return { insights: ins, pulse_md, pulse_words: wc(pulse_md), explainer, entry, email, notes_text: notesText(entry) };\n}\n\n// ============================================================================\n// n8n wrapper: the Streamlit app POSTs the CSV text and the chosen window to the webhook.\n// Body: { csv_text, window: { mode: 'all' | 'weeks' | 'custom', weeks, start, end } }\n// ============================================================================\nconst body = $input.first().json.body || {};\nconst csvText = String(body.csv_text || '');\nif (!csvText.trim()) throw new Error('No reviews were sent. The request body needs csv_text with the columns date, rating, helpful_votes and review_text.');\n\nconst win = body.window || {};\nconst opts = { weeks: 52, startDay: null, endDay: null };\nif (win.mode === 'weeks') opts.weeks = Math.max(1, parseInt(win.weeks, 10) || 52);\nelse if (win.mode === 'custom') {\n  if (!win.start && !win.end) throw new Error('Custom dates needs a start date, an end date, or both (YYYY-MM-DD).');\n  opts.startDay = win.start ? parseDay(win.start) : null;\n  opts.endDay = win.end ? parseDay(win.end) : null;\n  if ((win.start && opts.startDay === null) || (win.end && opts.endDay === null)) throw new Error('Dates must look like YYYY-MM-DD.');\n}\nconst today = new Date().toISOString().slice(0, 10);\nconst r = run(csvText, opts, today);\nconst ins = r.insights;\n\nreturn [{\n  json: {\n    ok: true,\n    reviews_analysed: ins.n_window,\n    average_rating: ins.avg_rating,\n    window: `${iso(ins.window_start)} to ${iso(ins.window_end)}`,\n    top_themes: r.entry.top_themes,\n    fee_issue: r.entry.identified_fee_issue,\n    pulse_words: r.pulse_words,\n    pulse_md: r.pulse_md,\n    entry: r.entry,\n    email: r.email,\n    notes_text: r.notes_text,\n    resume_url: $execution.resumeUrl,\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "id": "42233e21-a3e6-471e-bb86-b419026f48c8",
+      "name": "Analyse reviews"
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        520,
+        0
+      ],
+      "id": "4829cefa-0b96-4f4b-9990-3452ab225ac4",
+      "name": "Send preview to the app"
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        780,
+        0
+      ],
+      "id": "62a4ffb7-c617-4ab1-bde9-a0b565ea18fd",
+      "name": "Approval gate (waits for the app)",
+      "webhookId": "44bba7d7-4fc5-446e-8141-813ca0a09af3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2eff8fc2-9a86-42e0-9483-7f00efa41109",
+              "leftValue": "={{ $json.body.decision }}",
+              "rightValue": "approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "9855b7a8-e08f-4f6b-91db-3df6f8403553",
+      "name": "Approved?"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================================\n// Builds a readable, formatted Google Docs entry (headings, bullets, quotes) and inserts it at the TOP of the\n// document, so the newest entry is always the first thing you see. Output: { requests } for documents.batchUpdate.\n// ============================================================================\nconst src = $('Analyse reviews').first().json;\nconst entry = src.entry;\nconst MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst now = new Date();\nconst added = `${now.getUTCDate()} ${MONTHS[now.getUTCMonth()]} ${now.getUTCFullYear()}, ${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')} UTC`;\n\n// ---- read the pulse markdown into sections ----\nconst lines = String(src.pulse_md).split('\\n');\nconst sec = {}; let cur = null; let title = 'Weekly Product Pulse'; let sub = '';\nfor (const ln of lines) {\n  if (ln.startsWith('# ')) { title = ln.slice(2).trim(); continue; }\n  if (ln.startsWith('## ')) { cur = ln.slice(3).trim().toLowerCase(); sec[cur] = []; continue; }\n  if (cur === null) { if (ln.trim()) sub = ln.trim(); continue; }\n  if (ln.trim()) sec[cur].push(ln.trim());\n}\nconst stripNum = (s) => s.replace(/^\\d+\\.\\s+/, '');\nconst stripQ = (s) => s.replace(/^>\\s?/, '');\n\n// ---- paragraphs: { text, kind, bold:[[s,e]], link } ; positions are computed after joining ----\nconst P = [];\nconst add = (text, kind, extra = {}) => P.push({ text, kind, ...extra });\nconst withBold = (raw) => {                      // \"**x** rest\" -> text without markers + bold ranges\n  const bold = []; let out = ''; const re = /\\*\\*(.+?)\\*\\*/g; let last = 0; let m;\n  while ((m = re.exec(raw)) !== null) { out += raw.slice(last, m.index); bold.push([out.length, out.length + m[1].length]); out += m[1]; last = m.index + m[0].length; }\n  out += raw.slice(last);\n  return { text: out, bold };\n};\nadd(title, 'title');\nadd(`Added ${added}  ·  Groww Play Store  ·  ${src.reviews_analysed.toLocaleString('en-US')} reviews (${src.window.replace(' to ', ' to ')})  ·  average rating ${Number(src.average_rating).toFixed(2)}`, 'sub');\nadd('Top themes', 'h');\nfor (const l of sec['top themes'] || []) { const b = withBold(stripNum(l)); add(b.text, 'num', { bold: b.bold }); }\nadd('What users said', 'h');\nfor (const l of sec['user quotes'] || []) add(stripQ(l), 'quote');\nadd('Key observation', 'h');\nfor (const l of sec['key observation'] || []) add(l, 'p');\nadd('Action ideas', 'h');\nfor (const l of sec['action ideas'] || []) add(stripNum(l), 'num');\nadd('Fee issue to clarify', 'h');\nadd(entry.identified_fee_issue, 'p');\nadd('Fee explainer for support', 'h');\nfor (const b of entry.explanation_bullets) add(b, 'bul');\nadd('Sources', 'h');\nfor (const u of entry.source_links) add(u, 'bul', { link: u });\nadd('', 'rule');\n\n// ---- positions (the new text is inserted at index 1) ----\nlet pos = 1; const text = P.map((p) => p.text + '\\n').join('');\nfor (const p of P) { p.s = pos; p.e = pos + p.text.length + 1; pos = p.e; }\nconst total = { startIndex: 1, endIndex: pos };\nconst rgb = (r, g, b) => ({ color: { rgbColor: { red: r / 255, green: g / 255, blue: b / 255 } } });\nconst INK = rgb(27, 36, 50), TEAL = rgb(15, 92, 74), GREY = rgb(107, 114, 128), LINE = rgb(191, 196, 204);\nconst pt = (n) => ({ magnitude: n, unit: 'PT' });\n\nconst R = [];\nR.push({ insertText: { location: { index: 1 }, text } });\nR.push({ deleteParagraphBullets: { range: total } });\nR.push({ updateParagraphStyle: { range: total, paragraphStyle: { namedStyleType: 'NORMAL_TEXT' }, fields: 'namedStyleType,indentStart,indentFirstLine,borderLeft,borderBottom,spaceAbove,spaceBelow,lineSpacing' } });\nR.push({ updateTextStyle: { range: total, textStyle: {}, fields: 'bold,italic,underline,foregroundColor,backgroundColor,fontSize,link,weightedFontFamily' } });\nR.push({ updateParagraphStyle: { range: total, paragraphStyle: { lineSpacing: 115, spaceBelow: pt(3) }, fields: 'lineSpacing,spaceBelow' } });\nconst rng = (p) => ({ startIndex: p.s, endIndex: p.e - 1 });       // text without the paragraph break\nfor (const p of P) {\n  if (p.kind === 'title') {\n    R.push({ updateParagraphStyle: { range: { startIndex: p.s, endIndex: p.e }, paragraphStyle: { namedStyleType: 'HEADING_1', spaceBelow: pt(2) }, fields: 'namedStyleType,spaceBelow' } });\n    R.push({ updateTextStyle: { range: rng(p), textStyle: { bold: true, fontSize: pt(20), foregroundColor: INK }, fields: 'bold,fontSize,foregroundColor' } });\n  } else if (p.kind === 'sub') {\n    R.push({ updateParagraphStyle: { range: { startIndex: p.s, endIndex: p.e }, paragraphStyle: { spaceBelow: pt(6) }, fields: 'spaceBelow' } });\n    R.push({ updateTextStyle: { range: rng(p), textStyle: { fontSize: pt(9.5), foregroundColor: GREY }, fields: 'fontSize,foregroundColor' } });\n  } else if (p.kind === 'h') {\n    R.push({ updateParagraphStyle: { range: { startIndex: p.s, endIndex: p.e }, paragraphStyle: { namedStyleType: 'HEADING_3', spaceAbove: pt(16), spaceBelow: pt(4), keepWithNext: true }, fields: 'namedStyleType,spaceAbove,spaceBelow,keepWithNext' } });\n    R.push({ updateTextStyle: { range: rng(p), textStyle: { bold: true, fontSize: pt(12), foregroundColor: TEAL }, fields: 'bold,fontSize,foregroundColor' } });\n  } else if (p.kind === 'quote') {\n    R.push({ updateParagraphStyle: { range: { startIndex: p.s, endIndex: p.e }, paragraphStyle: { indentStart: pt(14), borderLeft: { color: LINE, width: pt(2), padding: pt(8), dashStyle: 'SOLID' }, spaceBelow: pt(6) }, fields: 'indentStart,borderLeft,spaceBelow' } });\n    R.push({ updateTextStyle: { range: rng(p), textStyle: { italic: true, foregroundColor: INK }, fields: 'italic,foregroundColor' } });\n  } else if (p.kind === 'rule') {\n    R.push({ updateParagraphStyle: { range: { startIndex: p.s, endIndex: p.e }, paragraphStyle: { borderBottom: { color: LINE, width: pt(1), padding: pt(14), dashStyle: 'SOLID' }, spaceBelow: pt(18) }, fields: 'borderBottom,spaceBelow' } });\n  } else if (!p.link) {\n    R.push({ updateTextStyle: { range: rng(p), textStyle: { foregroundColor: INK }, fields: 'foregroundColor' } });\n  }\n  for (const [a, b] of p.bold || []) R.push({ updateTextStyle: { range: { startIndex: p.s + a, endIndex: p.s + b }, textStyle: { bold: true }, fields: 'bold' } });\n  if (p.link) R.push({ updateTextStyle: { range: rng(p), textStyle: { link: { url: p.link } }, fields: 'link' } });\n}\n// bullets / numbering: one request per run of neighbouring paragraphs of the same kind (numbering restarts for each run)\nfor (let i = 0; i < P.length;) {\n  const k = P[i].kind;\n  if (k !== 'bul' && k !== 'num') { i++; continue; }\n  let j = i; while (j + 1 < P.length && P[j + 1].kind === k) j++;\n  R.push({ createParagraphBullets: { range: { startIndex: P[i].s, endIndex: P[j].e }, bulletPreset: k === 'bul' ? 'BULLET_DISC_CIRCLE_SQUARE' : 'NUMBERED_DECIMAL_ALPHA_ROMAN' } });\n  i = j + 1;\n}\nreturn [{ json: { requests: R, paragraphs: P.length, chars: text.length } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        -120
+      ],
+      "id": "dd2a5367-3d70-40da-bdb2-5ad5ec65b273",
+      "name": "Format Doc entry"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://docs.googleapis.com/v1/documents/1u-LuilSkxTqgKYLSDW8-QkzlSbsPLBmbwoISvYYOs_g:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDocsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ requests: $json.requests }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1820,
+        -120
+      ],
+      "id": "fce3e725-fa00-4916-8c59-606ac61bc33d",
+      "name": "Add entry to Google Doc",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "6qVUGRv5eGJqWYZn",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $('Analyse reviews').first().json.email.subject }}",
+        "emailType": "text",
+        "message": "={{ $('Analyse reviews').first().json.email.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2080,
+        -120
+      ],
+      "id": "3d945b08-74ee-44a7-84f6-311e6d68922c",
+      "name": "Create Gmail draft (not sent)",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "4t4US1pbr2TIgvEr",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6ed4bcfe-ad52-4953-b988-0ee0e2234881",
+              "name": "status",
+              "value": "approved",
+              "type": "string"
+            },
+            {
+              "id": "46fe4f5e-b030-412f-a259-69650e0c71c6",
+              "name": "draft_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "265c3917-1aca-40ec-8687-49b17e756cfc",
+              "name": "message_id",
+              "value": "={{ $json.message ? $json.message.id : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "4b1cbac5-a13f-4a10-9aa5-74c1caaf067b",
+              "name": "doc_id",
+              "value": "1u-LuilSkxTqgKYLSDW8-QkzlSbsPLBmbwoISvYYOs_g",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2340,
+        -120
+      ],
+      "id": "5d86ac09-d65d-46d7-9d4d-30e045081f42",
+      "name": "Result: approved"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "76b357a2-024d-4bad-bea2-dc44461bfd3d",
+              "name": "status",
+              "value": "rejected",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1300,
+        140
+      ],
+      "id": "893f4e10-368b-49fb-8bc9-9a0c2f6216fe",
+      "name": "Result: rejected"
+    },
+    {
+      "parameters": {
+        "content": "## Groww Weekly Pulse\nStarted by the Streamlit app (http://localhost:8501). The app POSTs the reviews CSV to the webhook, gets the preview back, and the run then **waits** at the approval gate.\n\nThe app's confirm / cancel buttons resume it. Only a confirmation adds the entry to the Google Doc and creates the Gmail draft (never sent).\n\nThe analysis in 'Analyse reviews' is a JavaScript port of the Python pipeline and gives the same results on the same CSV.",
+        "height": 260,
+        "width": 440
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -340
+      ],
+      "id": "54f11904-601f-4e35-8798-09c7e85802a8",
+      "name": "Read me"
+    }
+  ],
+  "connections": {
+    "Pulse request (from the app)": {
+      "main": [
+        [
+          {
+            "node": "Analyse reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyse reviews": {
+      "main": [
+        [
+          {
+            "node": "Send preview to the app",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send preview to the app": {
+      "main": [
+        [
+          {
+            "node": "Approval gate (waits for the app)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval gate (waits for the app)": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Format Doc entry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Doc entry": {
+      "main": [
+        [
+          {
+            "node": "Add entry to Google Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add entry to Google Doc": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail draft (not sent)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Gmail draft (not sent)": {
+      "main": [
+        [
+          {
+            "node": "Result: approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "tags": []
+}

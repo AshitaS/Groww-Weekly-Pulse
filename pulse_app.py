@@ -142,9 +142,11 @@ h1.t span { font-style:italic; color:var(--acc); }
 .cur .m { color:var(--mute); }
 .fine { margin-top:20px; font-size:12px; line-height:1.55; color:var(--mute); }
 [data-testid="stSidebar"] { background:#FFFFFF; border-right:1px solid var(--line); }
-[class*="st-key-nav_"] button { justify-content:flex-start; text-align:left; background:transparent; border:1px solid transparent; color:#3B4350; font-weight:500; font-size:15px; padding:.5rem .7rem; }
-[class*="st-key-nav_"] button:hover { background:var(--accs); border-color:transparent; color:var(--ink); }
-[class*="st-key-nav_"] button:disabled { color:#9AA1AC; background:transparent; }
+[class*="st-key-nav_"] button { display:flex !important; justify-content:flex-start !important; text-align:left !important; background:transparent !important; border:1px solid transparent !important; box-shadow:none !important; color:#3B4350 !important; font-weight:500 !important; font-size:15px !important; padding:.5rem .7rem !important; min-height:46px; opacity:1 !important; }
+[class*="st-key-nav_"] button > *, [class*="st-key-nav_"] button [data-testid="stMarkdownContainer"] { justify-content:flex-start !important; text-align:left !important; width:auto !important; margin:0 !important; }
+[class*="st-key-nav_"] button:hover:not(:disabled) { background:var(--accs) !important; border-color:transparent !important; color:var(--ink) !important; }
+[class*="st-key-nav_"] button:disabled { color:#9AA1AC !important; background:transparent !important; border:1px solid transparent !important; cursor:default; }
+.st-key-scrolltop { position:absolute; height:0; width:0; overflow:hidden; margin:0; padding:0; }
 </style>
 """,
     unsafe_allow_html=True,
@@ -160,6 +162,7 @@ ss.setdefault("csv_text", None)
 ss.setdefault("window", None)
 ss.setdefault("step", 1)  # which step is open
 ss.setdefault("chosen", None)  # what was picked in step 1, kept for the locked view
+ss.setdefault("top_n", 0)  # bumped on every step change so the page scrolls back to the top
 ss.setdefault("seen", [])  # steps already opened, for the tick marks in the left rail
 
 
@@ -309,8 +312,26 @@ llm = get_llm()
 def go(n):
     """Open step n (used as a button callback, so the page already shows it on the next draw)."""
     ss.step = n
+    ss.top_n += 1
     if n not in ss.seen:
         ss.seen = list(ss.seen) + [n]
+
+
+def scroll_to_top(n):
+    """Scroll the page back to the top after a step change. A new key each time makes the script run again."""
+    js = (
+        "(function(){var w=window.parent||window,d=w.document;"
+        "var sel=['[data-testid=\"stMain\"]','section.main','[data-testid=\"stAppViewContainer\"]','.stMain'];"
+        "function up(){sel.forEach(function(s){d.querySelectorAll(s).forEach(function(e){try{e.scrollTo(0,0)}catch(x){e.scrollTop=0}})});try{w.scrollTo(0,0)}catch(x){}}"
+        f"up();setTimeout(up,60);setTimeout(up,250);setTimeout(up,600);}})();/*{n}*/"
+    )
+    with st.container(key=f"scrolltop_{n}"):
+        try:
+            st.html(f"<script>{js}</script>", unsafe_allow_javascript=True)  # newer Streamlit
+        except TypeError:
+            import streamlit.components.v1 as components
+
+            components.html(f"<script>{js}</script>", height=0)  # older Streamlit
 
 
 def spacer(px=26):
@@ -511,6 +532,7 @@ def decide(decision):
 def start_over():
     ss.result = ss.csv_text = ss.window = ss.n8n = ss.chosen = None
     ss.step, ss.seen = 1, []
+    ss.top_n += 1
     st.rerun()
 
 
@@ -587,7 +609,7 @@ def sidebar():
     """The left rail: the five steps, with the open one highlighted. Steps 2 to 5 open once the analysis has run."""
     ready = ss.result is not None
     approved = bool(ss.n8n) and ss.n8n.get("status") == "approved"
-    css = f'.st-key-nav_{ss.step} button {{ background:#EDF3F0; border:1px solid #0F5C4A; color:#0B3F33; font-weight:700; }}'
+    css = f'.st-key-nav_{ss.step} button, .st-key-nav_{ss.step} button:hover, .st-key-nav_{ss.step} button:disabled {{ background:#EDF3F0 !important; border:1px solid #0F5C4A !important; color:#0B3F33 !important; font-weight:700 !important; }}'
     with st.sidebar:
         st.markdown('<div class="brand">Groww<br>Weekly Pulse</div><div class="bsub">Play Store reviews into a weekly pulse and a fee explainer.</div><div class="slab">Steps</div>', unsafe_allow_html=True)
         for n, label in STEPS:
@@ -619,6 +641,8 @@ else:
     ins, ex = r["insights"], r["explainer"]
 sidebar()
 {1: page_1, 2: page_2, 3: page_3, 4: page_4, 5: page_5}[ss.step]()
+if ss.top_n:
+    scroll_to_top(ss.top_n)
 
 st.markdown(
     '<div style="text-align:center;color:#5F6B85;font-size:12px;margin-top:30px">Based on public Play Store reviews. Fee facts come from Groww\'s own pages and may change; '

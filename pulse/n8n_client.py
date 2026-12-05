@@ -10,7 +10,7 @@ import json
 import urllib.error
 import urllib.request
 
-DEFAULT_URL = "https://ashitasortee.app.n8n.cloud/webhook/groww-pulse"
+DEFAULT_URL = "https://ashitaasortee.app.n8n.cloud/webhook/groww-pulse"
 
 
 class N8nError(Exception):
